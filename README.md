@@ -1,188 +1,91 @@
-# FAQ Software
+# NEO Tracker
 
-## Overview
+Fetches near-Earth object close-approach data from NASA/JPL, stores it in SQLite, ranks it with a transparent risk score, and shows it in a Streamlit dashboard.
 
-This repository contains a full-stack FAQ and forum platform for a student cohort. The app is built with:
-- **Frontend:** React + Vite + Tailwind CSS
-- **Backend:** Express.js + MongoDB + Socket.IO + node-cron
-- **Authentication:** JWT-based student sessions and admin login
-- **Search:** client-side FAQ search with highlighted matches
-- **Forum workflow:** query submission, answer review, and admin moderation
+> **Status: version 0.1.** The pipeline runs on live NASA data and is spot-checked against NASA's own table (see Validation). The risk score is a learning heuristic, **not** an official hazard rating.
 
-The project is split into:
-- `Frontend/` — public FAQ, student forum, admin dashboard UI
-- `Backend/` — API server, database models, auth, admin tooling, cron jobs
+![Dashboard](docs/dashboard.png)
 
----
+## Quick start
 
-## Key Features
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[dev,app,explore]"
+pytest -q                          # 34 tests should pass
 
-### Public FAQ
-- Searchable FAQ page at `/faq`
-- Live query matching across question, answer, and category text
-- Highlighted search terms in results
-- Categorized FAQ listing with accordion view
-- Helpful count and peer footnote display for approved community notes
-
-### Cohort Forum
-- Secure student forum at `/forum`
-- Student login and session management using JWT in `httpOnly` cookies
-- Discussion tabs for Samvaad, raising queries, and solving queries
-- Password reset flow for first-time or expired student sessions
-- Inactivity warning and automatic logout after inactivity
-
-### Admin Dashboard
-- Separate admin portal at `/admin`
-- Admin login with email/password
-- Query detail review, answer approval, rejection, and promotion to FAQ
-- Trusted student answer review and override options
-- File screenshot preview support inside admin review
-
-### Backend Services
-- Express API routes for FAQs, auth, queries, categories, uploads, and notifications
-- MongoDB models for `FAQ`, `User`, `Query`, `Category`, and more
-- Rate limiting, CORS, Helmet security headers, and no-cache API policy
-- Cookie-backed JWT refresh on each authenticated request
-- Daily cron digest email generation and hourly cache cleanup
-
-### Additional Functionality
-- Category-based FAQ organization and content sorting
-- Query and answer flagging support in the backend workflow
-- Admin queue and query status tracker in the dashboard
-- File upload endpoint for screenshot attachments
-- Daily backend cron tasks for maintenance and digest generation
-
----
-
-## Repository Structure
-
-```
-FAQ_SOFTWARE/
-├── Frontend/                # React app and UI code
-│   ├── src/
-│   │   ├── components/      # UI components and forum widgets
-│   │   ├── lib/             # axios instances and socket helpers
-│   │   ├── pages/           # React route pages
-│   │   └── store/           # auth and application state
-│   └── package.json
-├── Backend/                 # Express API server and services
-│   ├── middleware/          # auth guards and socket auth
-│   ├── models/              # Mongoose schema definitions
-│   ├── routes/              # API route handlers
-│   ├── scripts/             # seed and setup helpers
-│   ├── services/            # email, similarity, cron, and backend utilities
-│   └── server.js            # server bootstrap
-├── package.json             # root workspace config
-└── README.md
+python -m neotracker.ingest --days 365   # download real data from NASA/JPL
+python -m neotracker.explore             # make charts + summary in docs/figures/
+streamlit run app/dashboard.py           # interactive dashboard
 ```
 
----
+Want to try it without internet? `python -m neotracker.ingest --from-file tests/fixtures/cad_sample_synthetic.json` loads synthetic demo data (every object is named `SYN-xxx`, and the dashboard says so).
 
-## Getting Started
+## Findings
 
-### Prerequisites
-- Node.js 18+ / 20+
-- npm 10+
-- MongoDB Atlas or local MongoDB
-- A web browser for the frontend
+Snapshot taken on 14 Dec 2026: **162 close approaches** from 14 Dec 2026 to 13 Dec 2027, all within 0.05 au (about 19.5 lunar distances).
 
-### Backend Setup
+- **Small objects dominate.** Median absolute magnitude H is 25.8 and the median estimated diameter is 25 m. The largest is 4953 at about 3,750 m.
+- **Almost all sizes are estimates.** Only 2% of rows (about 3 objects) come with a JPL-supplied diameter. The rest are estimated from H, with an uncertainty from unknown albedo (for 2026 XT4, NASA's table gives 7.3 to 16 m, matching this project's formula).
+- **Most approaches score low.** Of 162, 88 are low, 65 medium and 9 high (about 6%). The median score is 23 and the maximum is 96.
+- **Extremes in this window:** closest worst-case pass is 2020 SN6 at 0.17 lunar distances (4 Oct 2027); fastest is 137108 at 26.3 km/s.
+- **Proximity can dominate the score.** A roughly 10 m object (2026 XT4) scored 40, "medium", purely because it passed inside 1 lunar distance. This is a known weakness of the current weights.
 
-1. Open a terminal in `Backend/`
-2. Install dependencies:
-   ```bash
-   cd Backend
-   npm install
-   ```
-3. Create a `.env` file in `Backend/` with values for:
-   - `MONGODB_URI`
-   - `CLIENT_URL`
-   - `JWT_STUDENT_SECRET`
-   - `JWT_ADMIN_SECRET`
-   - `BASE_URL`
-   - `JWT_INACTIVITY_MINUTES` (optional, default: `10`)
+### Charts
 
-4. Seed initial data (optional):
-   ```bash
-   npm run seed
-   npm run seed:admin
-   npm run seed:categories
-   ```
+| | |
+| --- | --- |
+| ![H histogram](docs/figures/1_h_histogram.png) | ![Distance vs speed](docs/figures/2_distance_vs_speed.png) |
+| ![Weekly counts](docs/figures/3_weekly_counts.png) | ![Top diameter ranges](docs/figures/4_top_diameter_ranges.png) |
+| ![Score components](docs/figures/5_score_components.png) | |
 
-5. Start the backend server:
-   ```bash
-   npm run dev
-   ```
+## Validation
 
-### Frontend Setup
+On 14 Dec 2026 I compared object 2026 XT4 with NASA's CNEOS close-approach table. The date (01:00), distance (0.00151 au), relative speed (4.92 km/s) and H (27.8) matched, and NASA's diameter range (7.3 to 16 m) equals this project's estimate at albedo 0.25 and 0.05. This is a spot check of one object, not a full audit. The test suite also includes regression tests for a bug found on live data: when no object has a JPL diameter, SQLite returns an all-empty column that broke the charts.
 
-1. Open a terminal in `Frontend/`
-2. Install dependencies:
-   ```bash
-   cd Frontend
-   npm install
-   ```
-3. Start the frontend development server:
-   ```bash
-   npm run dev
-   ```
-4. Open the app in the browser at the URL shown by Vite (typically `http://localhost:5173`).
+## How it works
 
----
+```
+JPL CAD API  ->  fetch.py (download + parse)  ->  db.py (SQLite)  ->  risk.py (score)  ->  dashboard.py / explore.py
+```
 
-## Available Scripts
+| File | Job |
+| --- | --- |
+| `src/neotracker/fetch.py` | Build the query, download with retries, turn JSON into clean rows |
+| `src/neotracker/db.py` | Store rows; re-running never duplicates (primary key is object + approach time) |
+| `src/neotracker/risk.py` | Diameter estimate and the 0 to 100 score |
+| `src/neotracker/ingest.py` | Command-line download or load from file |
+| `src/neotracker/explore.py` | 5 charts and a summary of the stored data |
+| `app/dashboard.py` | Ranked table, scatter plot, filters |
 
-### Frontend
-- `npm run dev` — start Vite development server
-- `npm run build` — build production assets
-- `npm run preview` — preview production build locally
-- `npm run lint` — run ESLint
+## The risk score
 
-### Backend
-- `npm run dev` — start Express server
-- `npm run start` — start production server
-- `npm run seed` — seed FAQ data
-- `npm run seed:admin` — seed admin user data
-- `npm run seed:categories` — seed category data
+Score = 40% proximity + 40% size + 20% speed, each scaled 0 to 1, total 0 to 100.
 
----
+- **Proximity** uses the 3-sigma worst-case miss distance: 1 at or inside 1 lunar distance, 0 at 20.
+- **Size** uses JPL's diameter when given, else `D = 1329 / sqrt(albedo) * 10^(-H/5)` with albedo 0.14. It is 0 at 10 m and 1 at 1 km.
+- **Speed**: 0 at 5 km/s, 1 at 30 km/s.
+- Missing size gives no score instead of an invented one.
 
-## Environment Variables
+The weights and thresholds are assumptions listed in `risk.py`. A close approach is not an impact; NASA's Torino and Palermo scales use impact probability, which this score does not.
 
-### Backend `.env`
+## Limitations
 
-Required variables:
-- `MONGODB_URI` — MongoDB connection string
-- `CLIENT_URL` — allowed frontend origin
-- `JWT_STUDENT_SECRET` — student auth JWT secret
-- `JWT_ADMIN_SECRET` — admin auth JWT secret
-- `BASE_URL` — public backend base URL
-- `JWT_INACTIVITY_MINUTES` — session expiration window (default `10`)
+- The weights are not calibrated against any impact-risk data.
+- Diameters estimated from H carry a large albedo uncertainty (`risk.py` computes a low/high range; showing it on the dashboard is on the roadmap).
+- The data covers only objects already discovered. Predicted future approaches exist only for known objects.
+- This is a snapshot from one day, not a long-term statistical study.
 
-### Frontend
-The frontend uses `Vite` and expects the API base URL to match the backend origin.
+## Roadmap
 
----
+- [x] Live ingest from the JPL close-approach API
+- [x] Validate one object against NASA's CNEOS table
+- [x] Exploration charts and summary
+- [ ] Compare the score with the Palermo-scale approach (Chesley et al., 2002) and revisit the weights
+- [ ] Hazardous-object classifier with a time-based split and precision-recall evaluation
+- [ ] Show the diameter range on the dashboard
+- [ ] 3D orbit viewer, validated against JPL Horizons
 
-## Notes
+## Data and credit
 
-- The frontend app includes a public FAQ page and a protected forum page.
-- Student authentication is managed via secure cookies and JWT session refresh.
-- Admin users have a dedicated dashboard separate from student flows.
-- The backend enforces rate limits, CORS, and no-cache headers on API endpoints.
-- Cron jobs handle background tasks such as digest emails and cache cleanup.
-
----
-
-## Contribution
-
-1. Fork the repo or clone it locally.
-2. Install dependencies in both `Frontend/` and `Backend/`.
-3. Follow the feature implementation order in the project spec when adding new functionality.
-4. Keep frontend components reusable and backend routes thin.
-
----
-
-## License
-
-This repository is currently private and intended for the cohort FAQ and forum project.
+Close-approach data: NASA/JPL Solar System Dynamics, [SBDB Close-Approach Data API](https://ssd-api.jpl.nasa.gov/doc/cad.html). MIT licence.
