@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+.env
+data/neo.sqlite
+data/raw/*
+!data/raw/.gitkeep
+.DS_Store

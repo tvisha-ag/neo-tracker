@@ -1,0 +1,10 @@
+Close approaches: 162 (162 distinct objects)
+Date range: 2026-12-14 to 2027-12-13
+Rows with a JPL-supplied diameter: 2%
+Median H: 25.8
+Median estimated diameter: 25 m
+Closest worst-case pass: 2020 SN6 at 0.17 LD on 2027-10-04
+Fastest: 137108 at 26.3 km/s
+Largest estimated: 4953 at 3754 m
+Risk bands: low 88, medium 65, high 9
+Score: median 23, maximum 96

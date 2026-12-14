@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neo-tracker"
+version = "0.1.0"
+description = "Near-Earth Object close-approach tracker with an explainable risk score"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["requests>=2.31", "pandas>=2.0", "numpy>=1.24"]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.33"]
+explore = ["matplotlib>=3.7"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
