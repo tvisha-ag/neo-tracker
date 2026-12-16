@@ -79,6 +79,41 @@ def test_estimates_from_h_when_diameter_missing():
     assert out["diameter_low_m"] < out["diameter_m"] < out["diameter_high_m"]
 
 
+def test_impact_energy_100m_object_is_about_37_megatons():
+    from neotracker.risk import impact_energy_mt
+
+    # Worked by hand: mass = pi/6 * 2600 * 100^3 = 1.36e9 kg; speed = sqrt(10^2 + 11.2^2) = 15.0 km/s;
+    # E = 0.5 * m * v^2 = 1.53e17 J = 36.7 megatons.
+    assert impact_energy_mt(100.0, 10.0) == pytest.approx(36.7, rel=0.01)
+
+
+def test_impact_energy_scales_with_diameter_cubed_and_speed():
+    from neotracker.risk import impact_energy_mt
+
+    assert impact_energy_mt(200.0, 10.0) == pytest.approx(8 * impact_energy_mt(100.0, 10.0))
+    assert impact_energy_mt(100.0, 25.0) > impact_energy_mt(100.0, 5.0)
+
+
+def test_background_interval_matches_palermo_formula():
+    from neotracker.risk import background_interval_years
+
+    assert background_interval_years(1.0) == pytest.approx(1 / 0.03)  # 1 Mt: about every 33 years
+    assert background_interval_years(100.0) > background_interval_years(1.0)  # bigger = rarer
+
+
+def test_add_risk_includes_energy_columns_and_nan_when_size_unknown():
+    ok = add_risk(_frame(v_inf_kms=10.0)).loc[0]
+    assert ok["impact_energy_mt"] > 0 and ok["background_years"] > 0
+    unknown = add_risk(_frame(v_inf_kms=10.0, h_mag=np.nan)).loc[0]
+    assert np.isnan(unknown["impact_energy_mt"])
+
+
+def test_missing_v_inf_gives_blank_energy_but_still_scores():
+    out = add_risk(_frame()).loc[0]  # this helper frame has no v_inf_kms column
+    assert np.isnan(out["impact_energy_mt"])
+    assert not np.isnan(out["risk_score"])
+
+
 def test_column_of_all_none_stays_numeric():
     # Real regression: SQLite returns an all-NULL column (no JPL diameters) as dtype 'object'.
     df = _frame().astype({"diameter_km": object})

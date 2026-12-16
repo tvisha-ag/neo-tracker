@@ -56,6 +56,35 @@ def speed_score(v_rel_kms):
     return np.clip((v - 5.0) / 25.0, 0.0, 1.0)
 
 
+# --- Impact energy (context columns; NOT part of the score yet) -----------------------------
+ROCK_DENSITY_KG_M3 = 2600.0  # assumption: typical stony asteroid
+V_ESCAPE_KMS = 11.2  # Earth's escape speed; an impactor speeds up to at least this
+MT_TNT_JOULES = 4.184e15  # one megaton of TNT
+
+
+def impact_energy_mt(diameter_m, v_inf_kms, density: float = ROCK_DENSITY_KG_M3):
+    """Kinetic energy in megatons of TNT if the object hit the Earth: E = 1/2 m v^2.
+
+    Mass assumes a sphere of the given density. Impact speed is sqrt(v_inf^2 + v_escape^2),
+    because Earth's gravity adds to the speed an object has far away (v_infinity).
+    """
+    d = np.asarray(diameter_m, dtype=float)
+    v = np.sqrt(np.asarray(v_inf_kms, dtype=float) ** 2 + V_ESCAPE_KMS**2) * 1000.0  # m/s
+    mass = np.pi / 6.0 * density * d**3
+    return 0.5 * mass * v**2 / MT_TNT_JOULES
+
+
+def background_interval_years(energy_mt):
+    """Years between natural impacts at least this energetic, on average.
+
+    Uses the Palermo-scale background frequency fB = 0.03 * E**-0.8 per year (E in megatons),
+    as given on NASA's Palermo scale page. Interval = 1 / fB.
+    """
+    e = np.asarray(energy_mt, dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return 1.0 / (0.03 * e**-0.8)
+
+
 def combine(prox, size, speed):
     """Weighted sum scaled to 0..100. NaN in, NaN out: we never invent a score."""
     return 100.0 * (W_PROXIMITY * prox + W_SIZE * size + W_SPEED * speed)
@@ -83,6 +112,11 @@ def add_risk(df: pd.DataFrame) -> pd.DataFrame:
     # Uncertainty range from albedo (only meaningful for H-based estimates).
     out["diameter_low_m"] = diameter_km_from_h(out["h_mag"], ALBEDO_BRIGHT) * 1000.0
     out["diameter_high_m"] = diameter_km_from_h(out["h_mag"], ALBEDO_DARK) * 1000.0
+
+    # If the speed at infinity is missing we leave the energy blank instead of guessing it.
+    v_inf = out["v_inf_kms"] if "v_inf_kms" in out.columns else pd.Series(np.nan, index=out.index)
+    out["impact_energy_mt"] = impact_energy_mt(out["diameter_m"], v_inf)
+    out["background_years"] = background_interval_years(out["impact_energy_mt"])
 
     out["proximity_score"] = proximity_score(out["dist_min_ld"])
     out["size_score"] = size_score(out["diameter_m"])

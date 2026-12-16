@@ -39,9 +39,10 @@ if len(view):
 st.subheader("Ranked approaches")
 st.dataframe(
     view[["des", "cd", "dist_ld", "dist_min_ld", "v_rel_kms", "diameter_m", "diameter_source",
-          "risk_score", "risk_band"]].rename(columns={
+          "impact_energy_mt", "background_years", "risk_score", "risk_band"]].rename(columns={
         "des": "Object", "cd": "Approach", "dist_ld": "Miss (LD)", "dist_min_ld": "Worst case (LD)",
         "v_rel_kms": "Speed (km/s)", "diameter_m": "Diameter (m)", "diameter_source": "Size from",
+        "impact_energy_mt": "If it hit (Mt TNT)", "background_years": "Natural impact every (yrs)",
         "risk_score": "Score", "risk_band": "Band"}),
     hide_index=True,
     use_container_width=True,

@@ -22,7 +22,7 @@ for i in range(1, 31):
     h = random.uniform(17.0, 28.5)
     v = random.uniform(3.0, 30.0)
     has_diam = random.random() < 0.3
-    diam = 1.329e3 / (0.14 ** 0.5) * 10 ** (-h / 5) / 1000 if has_diam else ""
+    diam = 1329.0 / (0.14 ** 0.5) * 10 ** (-h / 5) if has_diam else ""  # diameter in km
     cd = f"{when.year}-{MONTHS[when.month - 1]}-{when.day:02d} {when.hour:02d}:{when.minute:02d}"
     rows.append([
         f"SYN-{i:03d}", str(random.randint(1, 80)), f"{jd:.6f}", cd,
