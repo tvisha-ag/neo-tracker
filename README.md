@@ -12,7 +12,7 @@ Fetches near-Earth object close-approach data from NASA/JPL, stores it in SQLite
 python -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -e ".[dev,app,explore]"
-pytest -q                          # 39 tests should pass
+pytest -q                          # 34 tests should pass
 
 python -m neotracker.ingest --days 365   # download real data from NASA/JPL
 python -m neotracker.explore             # make charts + summary in docs/figures/
